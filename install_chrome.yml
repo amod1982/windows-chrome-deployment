@@ -36,4 +36,4 @@
     - name: Display Installation Status
       ansible.builtin.debug:
         var: chrome_install
-```
+
