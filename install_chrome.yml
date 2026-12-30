@@ -1,39 +1,37 @@
 ---
 - name: Download Copy and Install Google Chrome
   hosts: windows_chrome
-  gather_facts: no
-
-  vars:
-    chrome_url: "https://dl.google.com/chrome/install/googlechromestandaloneenterprise64.msi"
-    chrome_url_path: "/home/amod/ansible-vmware/googlechrome.msi"
-    chrome_remote_path: 'C:\Temp\googlechrome.msi'
+  gather_facts: false
 
   tasks:
 
     - name: Download Chrome MSI on Ansible Controller
-      ansible.builtin.command:
-        cmd: "wget -O {{ chrome_url_path }} {{ chrome_url }}"
+      ansible.builtin.get_url:
+        url: https://dl.google.com/chrome/install/googlechromestandaloneenterprise64.msi
+        dest: /tmp/googlechrome.msi
+        mode: '0644'
       delegate_to: localhost
       run_once: true
 
-    - name: Create Temp directory on Windows
-      ansible.windows.win_file:
-        path: 'C:\Temp'
-        state: directory
-
-    - name: Copy Chrome MSI to Remote Windows Machine
+    - name: Copy Chrome MSI to Windows Server
       ansible.windows.win_copy:
-        src: "{{ chrome_url_path }}"
-        dest: "{{ chrome_remote_path }}"
+        src: /tmp/googlechrome.msi
+        dest: C:\Windows\Temp\googlechrome.msi
 
-    - name: Install Google Chrome Silently
+    - name: Install Google Chrome
       ansible.windows.win_package:
-        path: "{{ chrome_remote_path }}"
+        path: C:\Windows\Temp\googlechrome.msi
         arguments: /qn /norestart
         state: present
-      register: chrome_install
 
-    - name: Display Installation Status
+    - name: Verify Chrome Installation
+      ansible.windows.win_shell: |
+        Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' |
+        Where-Object {$_.DisplayName -like '*Google Chrome*'} |
+        Select-Object DisplayName, DisplayVersion
+
+      register: chrome_status
+
+    - name: Display Chrome Installation Status
       ansible.builtin.debug:
-        var: chrome_install
-
+        var: chrome_status.stdout
