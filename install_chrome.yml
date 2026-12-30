@@ -1,6 +1,6 @@
 ---
 - name: Download Copy and Install Google Chrome
-  hosts: windows
+  hosts: windows_chrome
   gather_facts: no
 
   vars:
